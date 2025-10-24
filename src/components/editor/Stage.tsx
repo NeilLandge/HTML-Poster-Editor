@@ -12,6 +12,7 @@ interface StageProps {
   onMouseMove: (e: React.MouseEvent) => void;
   onMouseUp: () => void;
   onDoubleClick: (id: string) => void;
+  zoom: number;
 }
 
 export const Stage: React.FC<StageProps> = ({
@@ -22,10 +23,11 @@ export const Stage: React.FC<StageProps> = ({
   onMouseMove,
   onMouseUp,
   onDoubleClick,
+  zoom,
 }) => {
   return (
     <div 
-      className="relative bg-gray-100 border-2 border-gray-300 shadow-lg"
+      className="relative bg-white border-2 border-gray-300 shadow-lg"
       style={{ 
         width: CANVAS_WIDTH, 
         height: CANVAS_HEIGHT,

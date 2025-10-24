@@ -13,13 +13,28 @@ import { useElementSelection } from '@/hooks/useElementSelection';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { DEFAULT_TEXT_STYLES, DEFAULT_IMAGE_STYLES, PLACEHOLDER_IMAGE } from '@/constants/editor.constants';
+import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 
 export default function HomePage() {
   const [elements, setElements] = useState<Element[]>([]);
   const [showPasteModal, setShowPasteModal] = useState(false);
+  const [zoom, setZoom] = useState(1);
   
   const { selectedId, selectElement, clearSelection } = useElementSelection();
   const selectedElement = elements.find(el => el.id === selectedId) || null;
+
+  // Zoom controls
+  const handleZoomIn = useCallback(() => {
+    setZoom(prev => Math.min(prev + 0.1, 2));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoom(prev => Math.max(prev - 0.1, 0.3));
+  }, []);
+
+  const handleResetZoom = useCallback(() => {
+    setZoom(1);
+  }, []);
 
   // Helper to get element position
   const getElementPosition = useCallback((el: Element): { x: number; y: number } => {
@@ -154,8 +169,9 @@ export default function HomePage() {
   }, [selectElement, elements, getElementPosition, startDrag]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    handleDragMove(e.clientX, e.clientY);
-  }, [handleDragMove]);
+    // Adjust for zoom when dragging
+    handleDragMove(e.clientX / zoom, e.clientY / zoom);
+  }, [handleDragMove, zoom]);
 
   // Keyboard shortcuts
   useKeyboardShortcuts({
@@ -176,16 +192,58 @@ export default function HomePage() {
       />
 
       <div className="flex-1 flex overflow-hidden">
-        <div className="flex-1 flex items-center justify-center p-8">
-          <Stage
-            elements={elements}
-            selectedId={selectedId}
-            onSelect={selectElement}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={endDrag}
-            onDoubleClick={selectElement}
-          />
+        <div className="flex-1 flex flex-col">
+          {/* Zoom Controls */}
+          <div className="flex items-center justify-center gap-2 py-3 bg-white border-b border-gray-200">
+            <button
+              onClick={handleZoomOut}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              title="Zoom Out (Ctrl + -)"
+            >
+              <ZoomOut className="w-5 h-5" />
+            </button>
+            <span className="text-sm font-medium min-w-[60px] text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              onClick={handleZoomIn}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              title="Zoom In (Ctrl + +)"
+            >
+              <ZoomIn className="w-5 h-5" />
+            </button>
+            <button
+              onClick={handleResetZoom}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors ml-2"
+              title="Reset Zoom (Ctrl + 0)"
+            >
+              <Maximize2 className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Scrollable Stage Container */}
+          <div className="flex-1 overflow-auto p-8">
+            <div className="inline-block min-w-full min-h-full flex items-center justify-center">
+              <div
+                style={{
+                  transform: `scale(${zoom})`,
+                  transformOrigin: 'center',
+                  transition: 'transform 0.1s ease-out',
+                }}
+              >
+                <Stage
+                  elements={elements}
+                  selectedId={selectedId}
+                  onSelect={selectElement}
+                  onMouseDown={handleMouseDown}
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={endDrag}
+                  onDoubleClick={selectElement}
+                  zoom={zoom}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="w-96 flex-shrink-0">
